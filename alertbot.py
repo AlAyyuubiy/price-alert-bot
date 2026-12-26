@@ -1,21 +1,34 @@
 import json
+import os
+import threading
 import time
 from pathlib import Path
 
+from commands import command_loop
 from config import COOLDOWN_SECONDS, POLL_SECONDS
 from notifier import send_telegram_alert
 from prices import get_all_prices
 
-ALERTS_PATH = Path("alerts.json")
-STATE_PATH = Path(".alert_state.json")
+DATA_DIR = Path(os.getenv("DATA_DIR", "."))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+ALERTS_PATH = DATA_DIR / "alerts.json"
+STATE_PATH = DATA_DIR / ".alert_state.json"
+SEED_ALERTS_PATH = Path("alerts.json")
 
 
 def load_alerts(path: Path = ALERTS_PATH) -> list[dict]:
     if not path.exists():
+        if SEED_ALERTS_PATH.exists() and path.resolve() != SEED_ALERTS_PATH.resolve():
+            path.write_text(SEED_ALERTS_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        else:
+            return []
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            data = json.load(handle)
+        return [item for item in data if item.get("enabled", True)]
+    except (json.JSONDecodeError, OSError):
         return []
-    with path.open("r", encoding="utf-8") as handle:
-        data = json.load(handle)
-    return [item for item in data if item.get("enabled", True)]
 
 
 def load_state(path: Path = STATE_PATH) -> dict[str, float]:
@@ -91,13 +104,33 @@ def run_once() -> None:
 
 def main() -> None:
     print(f"[Bot] Starting alert loop (poll={POLL_SECONDS}s, cooldown={COOLDOWN_SECONDS}s)")
-    while True:
+    stop_event = threading.Event()
+    cmd_thread = threading.Thread(target=command_loop, args=(stop_event,), daemon=True)
+    cmd_thread.start()
+
+    try:
+        send_telegram_alert("<b>Price Alert Bot</b> is now online and listening.")
+    except Exception as exc:
+        print(f"[Bot] Startup ping failed: {exc}")
+
+    try:
+        while True:
+            try:
+                run_once()
+            except Exception as exc:
+                print(f"[Bot Error] Cycle failed: {exc}")
+            for _ in range(max(1, int(POLL_SECONDS))):
+                if stop_event.is_set():
+                    break
+                time.sleep(1)
+    except KeyboardInterrupt:
+        print("\n[Bot] Shutdown signal received. Stopping cleanly.")
+        stop_event.set()
         try:
-            run_once()
-        except Exception as exc:
-            print(f"[Bot Error] Cycle failed: {exc}")
-        time.sleep(POLL_SECONDS)
+            send_telegram_alert("<b>Price Alert Bot</b> stopped.")
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
-    run_once()
+    main()
