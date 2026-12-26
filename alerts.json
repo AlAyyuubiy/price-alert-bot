@@ -1,0 +1,44 @@
+[
+  {
+    "id": "eurusd-high",
+    "symbol": "EURUSD",
+    "direction": "above",
+    "target": 1.0800,
+    "enabled": true
+  },
+  {
+    "id": "gbpusd-low",
+    "symbol": "GBPUSD",
+    "direction": "below",
+    "target": 1.2700,
+    "enabled": true
+  },
+  {
+    "id": "gbpaud-high",
+    "symbol": "GBPAUD",
+    "direction": "above",
+    "target": 1.9800,
+    "enabled": true
+  },
+  {
+    "id": "xauusd-high",
+    "symbol": "XAUUSD",
+    "direction": "above",
+    "target": 3700.0,
+    "enabled": true
+  },
+  {
+    "id": "btc-high",
+    "symbol": "BTC",
+    "direction": "above",
+    "target": 50000.0,
+    "enabled": true
+  },
+  {
+    "id": "jpn225-low",
+    "symbol": "JPN225",
+    "direction": "below",
+    "target": 59500.0,
+    "enabled": true
+  }
+]
