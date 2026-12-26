@@ -16,7 +16,9 @@ def get_price(symbol: str) -> float:
         raise ValueError(f"Unsupported symbol: {symbol}")
 
     ticker = yf.Ticker(ticker_symbol)
-    price = ticker.fast_info.get("lastPrice")
+    info = ticker.info
+    price = info.get("regularMarketPrice") or info.get("currentPrice")
+
     if price is None:
         raise RuntimeError(f"Could not fetch price for {symbol} ({ticker_symbol})")
     return float(price)
